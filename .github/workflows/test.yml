@@ -1,0 +1,21 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check PostgreSQL server tools
+        run: |
+          if ! command -v pg_config || ! test -x "$(pg_config --bindir)/postgres"; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql libpq-dev
+          fi
+          for tool in postgres initdb pg_dump pg_restore pg_isready psql; do
+            "$(pg_config --bindir)/$tool" --version
+          done
+      - run: python3 -m unittest -v
